@@ -757,7 +757,7 @@
                 <div style="text-align: center; color: #666; margin-top: 20px;">A conectar ao servidor de recados...</div>
             </div>
             <div class="comment-form-container">
-                <p style="font-weight:bold; font-size:12px; margin-bottom:5px;">Deixe um recado (1 por dia):</p>
+                <p style="font-weight:bold; font-size:12px; margin-bottom:5px;" id="comment-titulo">Deixe um recado (1 por dia):</p>
                 <div class="comment-inputs">
                     <div class="current-avatar-container" onclick="window.abrirSeletorAvatar()" title="Escolher Ícone">
                         <img id="current-avatar-preview" src="assets/images/pessoa.png" alt="Ícone" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👤</text></svg>'">
@@ -1708,6 +1708,7 @@
 
         function atualizarPainelAdmin() {
             const admin = isAdmin();
+            document.getElementById('comment-titulo').textContent = admin ? 'Deixe um recado (admin, sem limite):' : 'Deixe um recado (1 por dia):';
             document.getElementById('admin-login').style.display = admin ? 'none' : 'block';
             document.getElementById('admin-logado').style.display = admin ? 'block' : 'none';
             document.getElementById('admin-usuario').textContent = admin ? currentUser.email : '';
@@ -1879,7 +1880,7 @@
                 return;
             }
 
-            const jaComentouHoje = comentariosSalvos.some(c => c.uid === currentUser.uid && isMesmoDia(now, c.timestamp));
+            const jaComentouHoje = !isAdmin() && comentariosSalvos.some(c => c.uid === currentUser.uid && isMesmoDia(now, c.timestamp));
 
             if (jaComentouHoje) {
                 errorMsg.style.color = "red";

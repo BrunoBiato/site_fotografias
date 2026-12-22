@@ -1,4 +1,6 @@
 {
   "icones": {},
-  "pastas": []
+  "pastas": [
+    {"id": "minhas-musicas-mp3", "nome": "Minhas_músicas.mp3", "icone": "conteudo/icones/minhas-musicas-mp3.png", "itens": []}
+  ]
 }
