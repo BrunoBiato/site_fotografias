@@ -499,6 +499,22 @@
         .comment-header { font-family: Tahoma, sans-serif; font-weight: bold; font-size: 13px; color: #003399; margin-bottom: 4px; display: flex; justify-content: space-between; }
         .comment-date { font-weight: normal; font-size: 10px; color: #666; }
         .comment-text { font-family: Tahoma, sans-serif; font-size: 13px; color: #333; word-break: break-word; }
+        .comment-edited { font-size: 10px; color: #888; font-style: italic; margin-top: 3px; }
+        .comment-admin-actions { display: flex; gap: 6px; margin-top: 6px; }
+        .comment-admin-actions .xp-btn-player { font-size: 11px; padding: 2px 8px; }
+
+        .admin-panel { padding: 15px; background: #ece9d8; font-family: Tahoma, sans-serif; font-size: 12px; overflow-y: auto; }
+        .admin-panel label { display: block; font-weight: bold; margin: 8px 0 3px; }
+        .admin-panel input, .admin-panel textarea {
+            width: 100%; box-sizing: border-box; padding: 6px;
+            font-family: Tahoma, sans-serif; font-size: 12px;
+            border: 2px inset #fff; border-right-color: #ccc; border-bottom-color: #ccc; outline: none;
+        }
+        .admin-panel textarea { resize: vertical; }
+        #admin-regra { font-family: monospace; font-size: 10px; height: 130px; white-space: pre; }
+        .admin-actions { display: flex; gap: 8px; margin-top: 10px; }
+        .admin-msg { font-size: 11px; font-weight: bold; margin-top: 8px; min-height: 14px; }
+
         .inline-emoji { width: 20px; height: 20px; vertical-align: text-bottom; }
 
         .comment-form-container {
@@ -825,6 +841,59 @@ Redes Sociais:<br>
         </div>
     </div>
 
+    <div class="xp-window window-draggable" id="janela-admin" style="display: none; top: 12vh; left: 30vw; width: 380px; height: auto; max-height: 80vh;">
+        <div class="xp-titlebar">
+            <div class="xp-title">🔑 Administrador do Mural</div>
+            <div class="xp-controls">
+                <button class="xp-btn xp-btn-close" type="button" onclick="fecharJanela('janela-admin')">X</button>
+            </div>
+        </div>
+        <div class="xp-content admin-panel">
+            <form id="admin-login">
+                <label for="admin-email">Email</label>
+                <input type="email" id="admin-email" autocomplete="username" required>
+                <label for="admin-senha">Senha</label>
+                <input type="password" id="admin-senha" autocomplete="current-password" required>
+                <div class="admin-actions">
+                    <button class="xp-btn-player" type="submit" id="admin-entrar">Entrar</button>
+                </div>
+            </form>
+            <div id="admin-logado" style="display: none;">
+                <p>Conectado como <b id="admin-usuario"></b>.</p>
+                <p style="margin-top: 6px;">Os botões <b>Editar</b> e <b>Apagar</b> aparecem em cada recado do mural.</p>
+                <div class="admin-actions">
+                    <button class="xp-btn-player" type="button" onclick="abrirJanela('janela-comentarios', 'icon-comentarios')">Abrir mural</button>
+                    <button class="xp-btn-player" type="button" id="admin-sair">Sair</button>
+                </div>
+                <details style="margin-top: 12px;">
+                    <summary style="cursor: pointer;">Primeira vez? Liberar permissão no Firebase</summary>
+                    <p style="margin: 6px 0;">No Firebase, em Firestore → Regras, troque o bloco do mural por este:</p>
+                    <textarea id="admin-regra" readonly aria-label="Regra do Firestore"></textarea>
+                    <button class="xp-btn-player" type="button" id="admin-copiar" style="margin-top: 6px;">Copiar regra</button>
+                </details>
+            </div>
+            <div class="admin-msg" id="admin-msg" role="status"></div>
+        </div>
+    </div>
+
+    <div class="xp-window window-draggable" id="janela-editar-recado" style="display: none; top: 25vh; left: 35vw; width: 340px; height: auto;">
+        <div class="xp-titlebar">
+            <div class="xp-title">📝 Editar recado</div>
+            <div class="xp-controls">
+                <button class="xp-btn xp-btn-close" type="button" onclick="fecharJanela('janela-editar-recado')">X</button>
+            </div>
+        </div>
+        <div class="xp-content admin-panel">
+            <label for="editar-texto">Recado de <span id="editar-nome"></span></label>
+            <textarea id="editar-texto" maxlength="100" rows="3"></textarea>
+            <div class="admin-actions">
+                <button class="xp-btn-player" type="button" id="editar-salvar">Salvar</button>
+                <button class="xp-btn-player" type="button" onclick="fecharJanela('janela-editar-recado')">Cancelar</button>
+            </div>
+            <div class="admin-msg" id="editar-msg" role="status"></div>
+        </div>
+    </div>
+
     <div class="start-menu" id="start-menu">
         <div class="start-menu-header">Visitante</div>
         <div class="start-menu-body">
@@ -836,6 +905,7 @@ Redes Sociais:<br>
             <p style="cursor: pointer; padding: 5px;" onclick="abrirJanela('janela-comentarios', 'icon-comentarios'); window.fecharStartMenu()">💬 Mural de Recados</p>
             <hr style="margin: 10px 0;">
             <p style="cursor: pointer; padding: 5px; color: #0055e5; font-weight: bold;" onclick="window.chamarClippy(); window.fecharStartMenu()">📎 Chamar Assistente</p>
+            <p style="cursor: pointer; padding: 5px;" onclick="abrirJanela('janela-admin'); window.fecharStartMenu()">🔑 Administrador</p>
         </div>
     </div>
 
@@ -863,8 +933,8 @@ Redes Sociais:<br>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const myFirebaseConfig = {
             apiKey: "AIzaSyC-WAYR_4ePioEE5Qpyg_g9VYr1DNjFFSc",
@@ -1279,6 +1349,7 @@ Redes Sociais:<br>
         }
 
         let db, auth, currentUser, appId;
+        let pararLeitura = null;
         let comentariosSalvos = [];
         let avatarSelecionado = "assets/images/pessoa.png";
 
@@ -1328,12 +1399,16 @@ Redes Sociais:<br>
                     if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                         await signInWithCustomToken(auth, __initial_auth_token);
                     } else {
-                        await signInAnonymously(auth);
+                        // Mantém o admin conectado ao recarregar a página.
+                        await auth.authStateReady();
+                        if (!auth.currentUser) await signInAnonymously(auth);
                     }
                 };
                 await initAuth();
                 onAuthStateChanged(auth, (user) => {
-                    if (user) { currentUser = user; iniciarLeituraNuvem(); }
+                    currentUser = user;
+                    atualizarPainelAdmin();
+                    if (user) iniciarLeituraNuvem();
                 });
             } catch (error) {
                 renderizarComentarios(comentariosMemoria);
@@ -1342,10 +1417,11 @@ Redes Sociais:<br>
 
         function iniciarLeituraNuvem() {
             if (!currentUser || !db) return;
+            if (pararLeitura) pararLeitura();
             const commentsRef = collection(db, 'artifacts', appId, 'public', 'data', 'comments');
-            onSnapshot(commentsRef, (snapshot) => {
+            pararLeitura = onSnapshot(commentsRef, (snapshot) => {
                 comentariosSalvos = [];
-                snapshot.forEach(doc => { comentariosSalvos.push({ id: doc.id, ...doc.data() }); });
+                snapshot.forEach(d => { comentariosSalvos.push({ ...d.data(), id: d.id }); });
                 comentariosSalvos.sort((a, b) => a.timestamp - b.timestamp);
                 renderizarComentarios(comentariosSalvos.length === 0 ? comentariosMemoria : comentariosSalvos);
             }, () => { renderizarComentarios(comentariosMemoria); });
@@ -1422,6 +1498,15 @@ Redes Sociais:<br>
                 bodyDiv.appendChild(headerDiv);
                 bodyDiv.appendChild(textoDiv);
 
+                if (c.editadoPeloAdmin) {
+                    const editadoDiv = document.createElement('div');
+                    editadoDiv.className = 'comment-edited';
+                    editadoDiv.textContent = 'editado pelo admin';
+                    bodyDiv.appendChild(editadoDiv);
+                }
+
+                if (isAdmin() && c.id) bodyDiv.appendChild(criarAcoesAdmin(c));
+
                 item.appendChild(avatarDiv);
                 item.appendChild(bodyDiv);
                 listEl.appendChild(item);
@@ -1429,6 +1514,143 @@ Redes Sociais:<br>
 
             listEl.scrollTop = listEl.scrollHeight;
         }
+
+        // Isto só decide o que aparece na tela. Quem protege os recados são as regras do Firestore.
+        function isAdmin() {
+            return !!currentUser && !currentUser.isAnonymous;
+        }
+
+        function refRecado(id) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'comments', id);
+        }
+
+        function mostrarMsg(idElemento, texto, erro = false) {
+            const el = document.getElementById(idElemento);
+            el.style.color = erro ? 'red' : 'green';
+            el.textContent = texto;
+        }
+
+        function mensagemErroAdmin(e) {
+            const mensagens = {
+                'auth/invalid-credential': 'Email ou senha incorretos.',
+                'auth/user-not-found': 'Email ou senha incorretos.',
+                'auth/wrong-password': 'Email ou senha incorretos.',
+                'auth/operation-not-allowed': 'Ative "Email/senha" no Firebase Authentication.',
+                'auth/too-many-requests': 'Muitas tentativas. Espere um pouco e tente de novo.',
+                'permission-denied': 'Sem permissão. Libere a regra no Firebase (menu Iniciar → Administrador).'
+            };
+            return mensagens[e.code] || 'Algo deu errado. Tente novamente.';
+        }
+
+        function regraFirestore(uid) {
+            return `match /artifacts/${appId}/public/data/comments/{id} {
+  allow read: if true;
+  allow create: if request.auth != null
+    && request.resource.data.uid == request.auth.uid
+    && request.resource.data.keys().hasOnly(['uid', 'nome', 'texto', 'timestamp', 'foto'])
+    && request.resource.data.nome is string
+    && request.resource.data.nome.size() <= 120
+    && request.resource.data.texto is string
+    && request.resource.data.texto.size() <= 600;
+  allow update, delete: if request.auth != null
+    && request.auth.uid == '${uid}';
+}`;
+        }
+
+        function atualizarPainelAdmin() {
+            const admin = isAdmin();
+            document.getElementById('admin-login').style.display = admin ? 'none' : 'block';
+            document.getElementById('admin-logado').style.display = admin ? 'block' : 'none';
+            document.getElementById('admin-usuario').textContent = admin ? currentUser.email : '';
+            document.getElementById('admin-regra').value = admin ? regraFirestore(currentUser.uid) : '';
+        }
+
+        document.getElementById('admin-login').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!auth) { mostrarMsg('admin-msg', 'Sem conexão com o Firebase.', true); return; }
+            const senhaInput = document.getElementById('admin-senha');
+            const botao = document.getElementById('admin-entrar');
+            botao.disabled = true;
+            mostrarMsg('admin-msg', 'Entrando...');
+            try {
+                await signInWithEmailAndPassword(auth, document.getElementById('admin-email').value.trim(), senhaInput.value);
+                mostrarMsg('admin-msg', '');
+            } catch (erro) {
+                mostrarMsg('admin-msg', mensagemErroAdmin(erro), true);
+            } finally {
+                senhaInput.value = '';
+                botao.disabled = false;
+            }
+        });
+
+        document.getElementById('admin-sair').addEventListener('click', async () => {
+            try {
+                window.fecharJanela('janela-editar-recado');
+                await signOut(auth);
+                await signInAnonymously(auth);
+                mostrarMsg('admin-msg', 'Você saiu.');
+            } catch (erro) {
+                mostrarMsg('admin-msg', mensagemErroAdmin(erro), true);
+            }
+        });
+
+        document.getElementById('admin-copiar').addEventListener('click', async () => {
+            const campo = document.getElementById('admin-regra');
+            try {
+                await navigator.clipboard.writeText(campo.value);
+                mostrarMsg('admin-msg', 'Regra copiada!');
+            } catch (erro) {
+                campo.select();
+                mostrarMsg('admin-msg', 'Texto selecionado: aperte Ctrl+C para copiar.');
+            }
+        });
+
+        let recadoEmEdicao = null;
+
+        function criarAcoesAdmin(recado) {
+            const acoes = document.createElement('div');
+            acoes.className = 'comment-admin-actions';
+
+            const btnEditar = document.createElement('button');
+            btnEditar.type = 'button';
+            btnEditar.className = 'xp-btn-player';
+            btnEditar.textContent = 'Editar';
+            btnEditar.addEventListener('click', () => {
+                recadoEmEdicao = recado.id;
+                document.getElementById('editar-nome').textContent = recado.nome;
+                document.getElementById('editar-texto').value = recado.texto;
+                mostrarMsg('editar-msg', '');
+                window.abrirJanela('janela-editar-recado');
+            });
+
+            const btnApagar = document.createElement('button');
+            btnApagar.type = 'button';
+            btnApagar.className = 'xp-btn-player';
+            btnApagar.textContent = 'Apagar';
+            btnApagar.addEventListener('click', async () => {
+                if (!confirm(`Apagar o recado de ${recado.nome}? Não dá para desfazer.`)) return;
+                try {
+                    await deleteDoc(refRecado(recado.id));
+                } catch (erro) {
+                    alert(mensagemErroAdmin(erro));
+                }
+            });
+
+            acoes.append(btnEditar, btnApagar);
+            return acoes;
+        }
+
+        document.getElementById('editar-salvar').addEventListener('click', async () => {
+            const texto = document.getElementById('editar-texto').value.trim();
+            if (!recadoEmEdicao) return;
+            if (!texto) { mostrarMsg('editar-msg', 'O recado não pode ficar vazio.', true); return; }
+            try {
+                await updateDoc(refRecado(recadoEmEdicao), { texto, editadoPeloAdmin: true });
+                window.fecharJanela('janela-editar-recado');
+            } catch (erro) {
+                mostrarMsg('editar-msg', mensagemErroAdmin(erro), true);
+            }
+        });
 
         window.abrirSeletorAvatar = function () {
             const picker = document.getElementById('avatar-picker-window');
