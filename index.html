@@ -178,7 +178,7 @@
 
         .desktop-icon:hover { background-color: rgba(255,255,255,0.15); border: 1px dotted rgba(255,255,255,0.4); }
         .desktop-icon:active { background-color: rgba(49,106,197,0.7); border: 1px dotted rgba(255,255,255,0.8); }
-        .desktop-icon img { width: 48px; height: 48px; margin-bottom: 5px; filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.5)); }
+        .desktop-icon img { width: 48px; height: 48px; object-fit: contain; margin-bottom: 5px; filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.5)); }
         .desktop-icon:active img { filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.8)) brightness(0.8); }
 
         .icon-text {
@@ -985,6 +985,11 @@
             });
         }
 
+        // Pastas criadas e ícones trocados pelo aplicativo. Se faltar, o site usa só o padrão.
+        const areaPronta = fetch('area.json', { cache: 'no-cache' })
+            .then(r => r.ok ? r.json() : {})
+            .catch(() => ({}));
+
         window.conteudoPronto = fetch('conteudo.json', { cache: 'no-cache' })
             .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
             .then(c => {
@@ -1001,6 +1006,66 @@
                 document.getElementById('sobre-texto').textContent = texto;
                 return { musicas: [] };
             });
+    </script>
+
+    <script>
+        areaPronta.then(area => {
+            for (const [chave, arquivo] of Object.entries(area.icones || {})) trocarIcone(chave, arquivo);
+        });
+
+        function trocarIcone(chave, arquivo) {
+            const caminho = encodeURI(arquivo);
+            const img = document.querySelector(`#icon-${CSS.escape(chave)} img`);
+            if (!img) return;
+            img.dataset.fechada = img.dataset.aberta = caminho;
+            img.src = caminho;
+            const titulo = document.querySelector(`#janela-${CSS.escape(chave)} .xp-title img`);
+            if (titulo) titulo.src = caminho;
+        }
+
+        // Cria o ícone, a janela e o item do menu Iniciar de uma pasta nova.
+        function criarPasta(pasta, n) {
+            const chave = 'pasta-' + n;
+            const icone = encodeURI(pasta.icone || 'assets/images/pasta.png');
+            const abrir = () => abrirJanela('janela-' + chave, 'icon-' + chave);
+
+            const atalho = document.createElement('div');
+            atalho.className = 'desktop-icon';
+            atalho.id = 'icon-' + chave;
+            const img = document.createElement('img');
+            img.dataset.fechada = img.dataset.aberta = icone;
+            img.src = icone;
+            img.alt = pasta.nome;
+            const nome = document.createElement('span');
+            nome.className = 'icon-text';
+            nome.textContent = pasta.nome;
+            atalho.append(img, nome);
+            atalho.addEventListener('mousedown', () => window.tocarSomPasta());
+            atalho.addEventListener('click', abrir);
+            document.querySelector('.desktop-area').append(atalho);
+
+            const janela = document.getElementById('janela-projetos').cloneNode(true);
+            janela.id = 'janela-' + chave;
+            janela.style.display = 'none';
+            janela.classList.remove('popup-active');
+            const imgTitulo = janela.querySelector('.xp-title img');
+            imgTitulo.src = icone;
+            janela.querySelector('.xp-title').replaceChildren(imgTitulo, ' C:\\Usuários\\Documentos\\' + pasta.nome);
+            janela.querySelectorAll('.xp-btn-min, .xp-btn-close').forEach(b => {
+                b.onclick = () => fecharJanela(janela.id);
+            });
+            const lista = janela.querySelector('.photo-grid');
+            lista.id = 'lista-' + chave;
+            document.getElementById('janela-projetos').after(janela);
+            mostrarPasta(lista.id, pasta.itens, true, 'Pasta vazia.');
+
+            const item = document.createElement('p');
+            item.style.cssText = 'cursor: pointer; padding: 5px;';
+            item.textContent = '📁 ' + pasta.nome;
+            item.addEventListener('click', () => { abrir(); window.fecharStartMenu(); });
+            document.querySelector('.start-menu-body hr').before(item);
+            return janela;
+        }
     </script>
 
     <script type="module">
@@ -1130,11 +1195,17 @@
             }
         };
 
-        const janelas = document.querySelectorAll('.xp-window, .xp-player');
-        janelas.forEach(janela => {
+        function trazerAoClicar(janela) {
             janela.addEventListener('mousedown', () => window.trazerParaFrente(janela));
             janela.addEventListener('touchstart', () => window.trazerParaFrente(janela), { passive: true });
-        });
+        }
+        document.querySelectorAll('.xp-window, .xp-player').forEach(trazerAoClicar);
+
+        areaPronta.then(area => (area.pastas || []).forEach((pasta, n) => {
+            const janela = criarPasta(pasta, n);
+            trazerAoClicar(janela);
+            tornarArrastavel(janela);
+        }));
 
         let playlistMusicas = [];
         let indiceMusicaAtual = 0;
