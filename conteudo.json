@@ -10,7 +10,9 @@
     {"arquivo": "assets/images/fotografia_cerveja.png", "nome": "beeer.png"},
     {"arquivo": "assets/images/fotografia_rosas.png", "nome": "rosas_de_sangue.png"}
   ],
-  "projetos": [],
+  "projetos": [
+    {"arquivo": "conteudo/projetos/memento-tui-diei.mp3", "nome": "Memento tui diei.mp3"}
+  ],
   "musicas": [
     {"arquivo": "assets/songs/euphoria.mp3", "nome": "euphoria.mp3"},
     {"arquivo": "assets/songs/reflections.mp3", "nome": "reflections.mp3"}
