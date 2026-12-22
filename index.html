@@ -2,7 +2,7 @@
 <html lang="pt-PT">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.firebaseio.com https://*.googleapis.com https://*.firestore.googleapis.com; frame-ancestors 'none';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.firebaseio.com https://*.googleapis.com https://*.firestore.googleapis.com; frame-ancestors 'none';">
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
     <meta http-equiv="X-Frame-Options" content="DENY">
     <title>welcome (˶°ㅁ°) !!</title>
@@ -847,8 +847,6 @@ Redes Sociais:<br>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/leo-profanity/dist/leo-profanity.min.js"></script>
-
     <script>
         setTimeout(() => {
             const loadingScreen = document.getElementById('loading-screen');
@@ -1288,16 +1286,22 @@ Redes Sociais:<br>
             { nome: "Visitante", texto: "Nossa, que nostalgia desse layout! :)", foto: "assets/images/pessoa.png", timestamp: Date.now() }
         ];
 
-        LeoProfanity.loadDictionary('en');
-        LeoProfanity.add([
+        const PALAVRAS_BLOQUEADAS = [
             'merda', 'porra', 'caralho', 'buceta', 'puta', 'foder',
             'fuder', 'arrombado', 'babaca', 'cacete', 'piroca', 'pica',
-            'viado', 'estupro', 'cu', 'fdp', 'vsf', 'tnc'
-        ]);
+            'viado', 'estupro', 'cu', 'fdp', 'vsf', 'tnc',
+            'fuck', 'fucker', 'fucking', 'motherfucker', 'shit', 'bitch',
+            'asshole', 'cunt', 'dick', 'pussy', 'whore', 'slut'
+        ];
+
+        // Só palavras inteiras (com plural em "s"), para não censurar "computador" ou "picanha".
+        const REGEX_BLOQUEADAS = new RegExp(
+            `(?<![\\p{L}\\p{N}])(?:${PALAVRAS_BLOQUEADAS.join('|')})s?(?![\\p{L}\\p{N}])`, 'giu'
+        );
 
         function censurarTexto(texto) {
             if (!texto) return texto;
-            return LeoProfanity.clean(texto);
+            return texto.replace(REGEX_BLOQUEADAS, (palavra) => '*'.repeat(palavra.length));
         }
 
         function contemLink(texto) {
