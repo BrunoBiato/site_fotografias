@@ -371,6 +371,10 @@
         .photo-wrapper img { width: 100%; height: 220px; object-fit: cover; border: 1px solid #ddd; display: block; background-color: #f4f4f4; }
         .photo-label { text-align: center; margin-top: 8px; font-size: 13px; color: #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+        a.photo-wrapper { display: block; color: inherit; text-decoration: none; cursor: pointer; }
+        .photo-wrapper img.icone-arquivo { object-fit: contain; padding: 50px; box-sizing: border-box; }
+        .pasta-aviso { grid-column: 1 / -1; text-align: center; margin-top: 60px; font-size: 18px; color: #333; font-weight: bold; }
+
         .photo-wrapper:hover {
             transform: scale(1.35); z-index: 10;
             box-shadow: 0 30px 60px rgba(0,0,0,0.4), 0 0 20px rgba(255,255,255,0.6);
@@ -684,17 +688,7 @@
             </div>
         </div>
         <div class="xp-content">
-            <div class="photo-grid">
-                <div class="photo-wrapper"><img src="assets/images/fotografia_liberdade.jpg" alt="fotografia_liberdade"><div class="photo-label">flashinglights.jpg</div></div>
-                <div class="photo-wrapper"><img src="assets/images/fotografia_fantasmas.jpg" alt="fotografia_fantasmas"><div class="photo-label">buuuu.png</div></div>
-                <div class="photo-wrapper"><img src="assets/images/fotografia_lunatic.jpg" alt="fotografia_lunatic"><div class="photo-label">lunatico.jpg</div></div>
-                <div class="photo-wrapper"><img src="assets/images/fotografia_lua.png" alt="fotografia_lua"><div class="photo-label">mooooon.png</div></div>
-                <div class="photo-wrapper"><img src="assets/images/fotografia_terceiro.jpg" alt="fotografia_terceiro"><div class="photo-label">evangelion.png</div></div>
-                <div class="photo-wrapper"><img src="assets/images/fotografia_pixacao.jpg" alt="fotografia_pixacao"><div class="photo-label">violencia.jpg</div></div>
-                <div class="photo-wrapper"><img src="assets/images/fotografia_autoretrato.jpg" alt="fotografia_autoretrato"><div class="photo-label">retrato.jpg</div></div>
-                <div class="photo-wrapper"><img src="assets/images/fotografia_cerveja.png" alt="fotografia_cerveja"><div class="photo-label">beeer.png</div></div>
-                <div class="photo-wrapper"><img src="assets/images/fotografia_rosas.png" alt="fotografia_rosas"><div class="photo-label">rosas_de_sangue.png</div></div>
-            </div>
+            <div class="photo-grid" id="lista-fotografias"></div>
         </div>
     </div>
 
@@ -707,8 +701,8 @@
                 <button class="xp-btn xp-btn-close" onclick="fecharJanela('janela-projetos')">X</button>
             </div>
         </div>
-        <div class="xp-content" style="display: flex; justify-content: center; align-items: center;">
-            <p style="font-size: 18px; color: #333; font-weight: bold;">Pasta vazia. Projetos em breve!</p>
+        <div class="xp-content">
+            <div class="photo-grid" id="lista-projetos"></div>
         </div>
     </div>
 
@@ -722,19 +716,7 @@
             </div>
         </div>
         <div class="xp-content" style="padding: 0; overflow: hidden; background: #fff;">
-            <div class="notepad-content">
-Olá! Prazer, me chamo Bruno Biato!<br><br>
-
-Nascido em 2003, sou desenvolvedor fullstack, porém também sou apaixonado pela área artística.<br>
-Aqui estão alguns de meus trabalhos, fotografias, textos e projetos pessoais.<br><br>
-
-Redes Sociais:<br>
-- Instagram: <a href="https://instagram.com/bbbiato" target="_blank" rel="noopener noreferrer">@bbbiato</a><br>
-- GitHub: <a href="https://github.com/BrunoBiato" target="_blank" rel="noopener noreferrer">@BrunoBiato</a><br>
-- TikTok: <a href="https://www.tiktok.com/@bbbiato" target="_blank" rel="noopener noreferrer">@bbbiato</a><br>
-- Letterboxd: <a href="https://letterboxd.com/Biato/" target="_blank" rel="noopener noreferrer">Biato</a><br>
-- Spotify: <a href="https://open.spotify.com/user/ndjxteaz10yx0fjfjfc5btel2?si=5bd42063e95c4ca3" target="_blank" rel="noopener noreferrer">Bruno Biato</a>
-            </div>
+            <div class="notepad-content" id="sobre-texto"></div>
         </div>
     </div>
 
@@ -747,7 +729,7 @@ Redes Sociais:<br>
         </div>
         <div class="player-content">
             <div class="player-screen">
-                <marquee scrollamount="3" id="song-title">A reproduzir: euphoria.mp3</marquee>
+                <marquee scrollamount="3" id="song-title">Carregando músicas...</marquee>
             </div>
             <div class="player-controls">
                 <button class="xp-btn-player" id="btn-prev">⏮</button>
@@ -756,7 +738,7 @@ Redes Sociais:<br>
                 <button class="xp-btn-player" id="btn-next">⏭</button>
             </div>
             <audio id="bg-audio" loop>
-                <source src="assets/songs/euphoria.mp3" type="audio/mpeg">
+                <source>
             </audio>
         </div>
     </div>
@@ -931,6 +913,96 @@ Redes Sociais:<br>
         }, 3500);
     </script>
 
+    <script>
+        // Fotografias, Projetos, Músicas e Sobre mim vêm do conteudo.json,
+        // que é atualizado pelo aplicativo "Publicador do Site".
+        const EXT_IMAGEM = /\.(jpe?g|png|gif|webp)$/i;
+        const EXT_MIDIA = /\.(mp3|ogg|m4a|wav|mp4|webm)$/i;
+        const EXT_ABRIR = /\.(jpe?g|png|gif|webp|mp3|ogg|m4a|wav|mp4|webm|pdf|txt)$/i;
+
+        function avisoPasta(lista, texto) {
+            const p = document.createElement('p');
+            p.className = 'pasta-aviso';
+            p.textContent = texto;
+            lista.replaceChildren(p);
+        }
+
+        function criarCartao(item, comLink) {
+            const cartao = document.createElement(comLink ? 'a' : 'div');
+            cartao.className = 'photo-wrapper';
+            const caminho = encodeURI(item.arquivo);
+            if (comLink) {
+                cartao.href = caminho;
+                if (EXT_ABRIR.test(item.arquivo)) {
+                    cartao.target = '_blank';
+                    cartao.rel = 'noopener noreferrer';
+                } else {
+                    cartao.download = '';
+                }
+            }
+
+            const img = document.createElement('img');
+            img.loading = 'lazy';
+            img.alt = item.nome;
+            if (EXT_IMAGEM.test(item.arquivo)) {
+                img.src = caminho;
+            } else {
+                img.className = 'icone-arquivo';
+                img.src = EXT_MIDIA.test(item.arquivo) ? 'assets/images/mediaplayer.png' : 'assets/images/blocodenotas.webp';
+            }
+
+            const nome = document.createElement('div');
+            nome.className = 'photo-label';
+            nome.textContent = item.nome;
+            nome.title = item.nome;
+            cartao.append(img, nome);
+            return cartao;
+        }
+
+        function mostrarPasta(idLista, itens, comLink, textoVazio) {
+            const lista = document.getElementById(idLista);
+            if (!itens || itens.length === 0) { avisoPasta(lista, textoVazio); return; }
+            lista.replaceChildren(...itens.map(item => criarCartao(item, comLink)));
+        }
+
+        // Aceita links no formato [texto](https://endereco).
+        function mostrarSobre(texto) {
+            const alvo = document.getElementById('sobre-texto');
+            alvo.replaceChildren();
+            (texto || '').split(/\r?\n/).forEach(linha => {
+                let pos = 0;
+                for (const m of linha.matchAll(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g)) {
+                    alvo.append(linha.slice(pos, m.index));
+                    const link = document.createElement('a');
+                    link.href = m[2];
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.textContent = m[1];
+                    alvo.append(link);
+                    pos = m.index + m[0].length;
+                }
+                alvo.append(linha.slice(pos), document.createElement('br'));
+            });
+        }
+
+        window.conteudoPronto = fetch('conteudo.json', { cache: 'no-cache' })
+            .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(c => {
+                mostrarPasta('lista-fotografias', c.fotografias, false, 'Pasta vazia. Fotos em breve!');
+                mostrarPasta('lista-projetos', c.projetos, true, 'Pasta vazia. Projetos em breve!');
+                mostrarSobre(c.sobre);
+                return c;
+            })
+            .catch(erro => {
+                console.error('Falha ao carregar conteudo.json', erro);
+                const texto = 'Não foi possível carregar. Atualize a página.';
+                avisoPasta(document.getElementById('lista-fotografias'), texto);
+                avisoPasta(document.getElementById('lista-projetos'), texto);
+                document.getElementById('sobre-texto').textContent = texto;
+                return { musicas: [] };
+            });
+    </script>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -1064,7 +1136,7 @@ Redes Sociais:<br>
             janela.addEventListener('touchstart', () => window.trazerParaFrente(janela), { passive: true });
         });
 
-        const playlistMusicas = ['euphoria.mp3', 'reflections.mp3'];
+        let playlistMusicas = [];
         let indiceMusicaAtual = 0;
         const audio = document.getElementById('bg-audio');
         const btnPlay = document.getElementById('btn-play');
@@ -1075,10 +1147,10 @@ Redes Sociais:<br>
 
         function carregarMusica(index) {
             if (audio && playlistMusicas.length > 0) {
-                const nomeArquivo = playlistMusicas[index];
+                const musica = playlistMusicas[index];
                 const source = audio.querySelector('source');
-                source.src = 'assets/songs/' + nomeArquivo;
-                if (songTitle) songTitle.textContent = "A reproduzir: " + nomeArquivo;
+                source.src = encodeURI(musica.arquivo);
+                if (songTitle) songTitle.textContent = "A reproduzir: " + musica.nome;
                 audio.load();
             }
         }
@@ -1088,6 +1160,7 @@ Redes Sociais:<br>
 
         if (btnNext) {
             btnNext.addEventListener('click', () => {
+                if (playlistMusicas.length === 0) return;
                 indiceMusicaAtual = (indiceMusicaAtual + 1) % playlistMusicas.length;
                 carregarMusica(indiceMusicaAtual);
                 if (!audio.paused) audio.play();
@@ -1097,6 +1170,7 @@ Redes Sociais:<br>
 
         if (btnPrev) {
             btnPrev.addEventListener('click', () => {
+                if (playlistMusicas.length === 0) return;
                 indiceMusicaAtual = (indiceMusicaAtual - 1 + playlistMusicas.length) % playlistMusicas.length;
                 carregarMusica(indiceMusicaAtual);
                 if (!audio.paused) audio.play();
@@ -1104,7 +1178,11 @@ Redes Sociais:<br>
             });
         }
 
-        carregarMusica(0);
+        window.conteudoPronto.then(c => {
+            playlistMusicas = c.musicas || [];
+            if (playlistMusicas.length === 0 && songTitle) songTitle.textContent = 'Nenhuma música por enquanto';
+            carregarMusica(0);
+        });
 
         const clippyContainer = document.getElementById('clippy-container');
         const clippyBubble = document.getElementById('clippy-bubble');
