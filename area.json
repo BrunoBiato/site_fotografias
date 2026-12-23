@@ -1,6 +1,8 @@
 {
   "icones": {},
   "pastas": [
-    {"id": "minhas-musicas-mp3", "nome": "Minhas_músicas.mp3", "icone": "conteudo/icones/minhas-musicas-mp3-2.png", "itens": []}
+    {"id": "minhas-musicas-mp3", "nome": "Minhas_músicas.mp3", "icone": "conteudo/icones/minhas-musicas-mp3-2.png", "itens": [
+      {"arquivo": "conteudo/pastas/minhas-musicas-mp3/memento-tui-diei.mp3", "nome": "Memento tui diei.mp3"}
+    ]}
   ]
 }
