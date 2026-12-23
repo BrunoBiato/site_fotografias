@@ -743,6 +743,27 @@
         </div>
     </div>
 
+    <div class="xp-player window-draggable" id="janela-minhas" style="display: none; left: 30vw;">
+        <div class="xp-titlebar">
+            <div class="xp-title"><img src="assets/images/mediaplayer.png" style="width:14px; height:14px; margin-right:4px;"> Minhas Músicas</div>
+            <div class="xp-controls">
+                <button class="xp-btn xp-btn-close" onclick="fecharJanela('janela-minhas')">X</button>
+            </div>
+        </div>
+        <div class="player-content">
+            <div class="player-screen">
+                <marquee scrollamount="3" id="minhas-titulo">Escolha uma música na pasta</marquee>
+            </div>
+            <div class="player-controls">
+                <button class="xp-btn-player" id="minhas-prev">⏮</button>
+                <button class="xp-btn-player" id="minhas-play">▶</button>
+                <button class="xp-btn-player" id="minhas-pause">⏸</button>
+                <button class="xp-btn-player" id="minhas-next">⏭</button>
+            </div>
+            <audio id="minhas-audio" loop></audio>
+        </div>
+    </div>
+
     <div class="xp-window window-draggable" id="janela-comentarios" style="display: none; max-width: 500px; height: 60vh;">
         <div class="xp-titlebar">
             <div class="xp-title"><img src="assets/images/mensagens.png" style="width:14px; height:14px; margin-right:4px;" onerror="this.style.display='none'"> C:\Utilitários\Mural_de_Recados.exe</div>
@@ -1195,6 +1216,7 @@
                         imgElement.src = imgElement.dataset.fechada;
                     }
                 }
+                if (idJanela === 'janela-minhas') document.getElementById('minhas-audio').pause();
                 if (idJanela === 'janela-player') {
                     const audio = document.getElementById('bg-audio');
                     if (audio) audio.pause();
@@ -1237,13 +1259,36 @@
         if (btnPlay && audio) btnPlay.addEventListener('click', () => { audio.play().catch(() => {}); });
         if (btnPause && audio) btnPause.addEventListener('click', () => { audio.pause(); });
 
+        // Player separado para as músicas das pastas (autorais).
+        const minhasAudio = document.getElementById('minhas-audio');
+        let minhasMusicas = [];
+        let indiceMinhas = 0;
+
+        function carregarMinha(passo, tocar) {
+            if (minhasMusicas.length === 0) return;
+            indiceMinhas = (indiceMinhas + passo + minhasMusicas.length) % minhasMusicas.length;
+            const musica = minhasMusicas[indiceMinhas];
+            minhasAudio.src = encodeURI(musica.arquivo);
+            document.getElementById('minhas-titulo').textContent = 'A reproduzir: ' + musica.nome;
+            if (tocar) minhasAudio.play().catch(() => {});
+        }
+
         window.tocarMusica = function (item, itensDaPasta) {
-            playlistMusicas = itensDaPasta.filter(i => EXT_AUDIO.test(i.arquivo));
-            indiceMusicaAtual = playlistMusicas.indexOf(item);
-            window.abrirJanela('janela-player', 'icon-player');
-            carregarMusica(indiceMusicaAtual);
-            audio.play().catch(() => {});
+            minhasMusicas = itensDaPasta.filter(i => EXT_AUDIO.test(i.arquivo));
+            indiceMinhas = minhasMusicas.indexOf(item);
+            window.abrirJanela('janela-minhas');
+            carregarMinha(0, true);
         };
+
+        document.getElementById('minhas-play').addEventListener('click', () => { minhasAudio.play().catch(() => {}); });
+        document.getElementById('minhas-pause').addEventListener('click', () => minhasAudio.pause());
+        document.getElementById('minhas-prev').addEventListener('click', () => carregarMinha(-1, !minhasAudio.paused));
+        document.getElementById('minhas-next').addEventListener('click', () => carregarMinha(1, !minhasAudio.paused));
+
+        // Só um player toca por vez.
+        document.addEventListener('play', (e) => {
+            document.querySelectorAll('audio').forEach(a => { if (a !== e.target) a.pause(); });
+        }, true);
 
         function trocarMusica(passo) {
             if (playlistMusicas.length === 0) return;
@@ -1470,8 +1515,7 @@
                 ssElement.style.display = 'none';
                 screensaverActive = false;
                 if (reqAnim) cancelAnimationFrame(reqAnim);
-                const bgAudio = document.getElementById('bg-audio');
-                if (wasMusicPlaying && bgAudio) bgAudio.play().catch(() => {});
+                if (wasMusicPlaying) wasMusicPlaying.play().catch(() => {});
             }
         }
 
@@ -1485,8 +1529,8 @@
             if (idleTime >= 30 && !screensaverActive) {
                 ssElement.style.display = 'block';
                 screensaverActive = true;
-                const bgAudio = document.getElementById('bg-audio');
-                if (bgAudio && !bgAudio.paused) { wasMusicPlaying = true; bgAudio.pause(); } else { wasMusicPlaying = false; }
+                wasMusicPlaying = [...document.querySelectorAll('audio')].find(a => !a.paused) || null;
+                if (wasMusicPlaying) wasMusicPlaying.pause();
                 if (clippyBubble) clippyBubble.style.display = 'none';
                 ssX = Math.random() * (window.innerWidth - 200);
                 ssY = Math.random() * (window.innerHeight - 100);
