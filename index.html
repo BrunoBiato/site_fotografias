@@ -593,6 +593,12 @@
         .emoji-grid span:hover { border: 1px solid #316ac5; background-color: #c1d2ee; }
         .emoji-grid span:active { background-color: #a3c2ea; }
 
+        #janela-minhas { border-color: #c85400; }
+        #janela-minhas .xp-titlebar { background: linear-gradient(to right, #c85400 0%, #ff8c1a 50%, #c85400 100%); border-color: #8a3a00; }
+        .autoria { text-align: center; font-size: 12px; font-weight: bold; color: #333; }
+        #minhas-lista { display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
+        #minhas-lista .clippy-btn { margin: 0; flex-shrink: 0; }
+
         @media (max-width: 768px) {
             .xp-window { width: 95vw !important; height: 75vh !important; top: 5vh !important; left: 2.5vw !important; }
             .xp-player { width: 90vw !important; left: 5vw !important; top: 10vh !important; }
@@ -737,6 +743,7 @@
                 <button class="xp-btn-player" id="btn-pause">⏸</button>
                 <button class="xp-btn-player" id="btn-next">⏭</button>
             </div>
+            <p class="autoria">Músicas de outros artistas</p>
             <audio id="bg-audio" loop>
                 <source>
             </audio>
@@ -745,7 +752,7 @@
 
     <div class="xp-player window-draggable" id="janela-minhas" style="display: none; left: 30vw;">
         <div class="xp-titlebar">
-            <div class="xp-title"><img src="assets/images/mediaplayer.png" style="width:14px; height:14px; margin-right:4px;"> Minhas Músicas</div>
+            <div class="xp-title"><img src="assets/images/mediaplayer.png" style="width:14px; height:14px; margin-right:4px;"> Minhas Músicas · Autorais</div>
             <div class="xp-controls">
                 <button class="xp-btn xp-btn-close" onclick="fecharJanela('janela-minhas')">X</button>
             </div>
@@ -760,6 +767,8 @@
                 <button class="xp-btn-player" id="minhas-pause">⏸</button>
                 <button class="xp-btn-player" id="minhas-next">⏭</button>
             </div>
+            <div id="minhas-lista"></div>
+            <p class="autoria">♪ Música autoral de Bruno Biato</p>
             <audio id="minhas-audio" loop></audio>
         </div>
     </div>
@@ -1056,7 +1065,10 @@
         function criarPasta(pasta, n) {
             const chave = 'pasta-' + n;
             const icone = encodeURI(pasta.icone || 'assets/images/pasta.png');
-            const abrir = () => abrirJanela('janela-' + chave, 'icon-' + chave);
+            // A pasta autoral abre o player próprio em vez da janela de arquivos.
+            const abrir = () => pasta.id === 'minhas-musicas-mp3'
+                ? window.abrirMinhasMusicas(pasta, 'icon-' + chave)
+                : abrirJanela('janela-' + chave, 'icon-' + chave);
 
             const atalho = document.createElement('div');
             atalho.className = 'desktop-icon';
@@ -1178,6 +1190,8 @@
         };
 
         window.abrirJanela = function (idJanela, idIcone = null) {
+            // Ao abrir o Media Player, para e fecha o player das músicas autorais.
+            if (idJanela === 'janela-player' && document.getElementById('janela-minhas').style.display !== 'none') window.fecharJanela('janela-minhas');
             const janela = document.getElementById(idJanela);
             if (janela) {
                 janela.style.display = 'flex';
@@ -1273,6 +1287,32 @@
             if (tocar) minhasAudio.play().catch(() => {});
         }
 
+        window.abrirMinhasMusicas = function (pasta, idIcone) {
+            const itens = (pasta.itens || []).filter(i => EXT_AUDIO.test(i.arquivo));
+            const lista = document.getElementById('minhas-lista');
+            lista.replaceChildren(...itens.map((musica, n) => {
+                const botao = document.createElement('button');
+                botao.type = 'button';
+                botao.className = 'clippy-btn';
+                botao.textContent = '♪ ' + musica.nome;
+                botao.addEventListener('click', () => {
+                    minhasMusicas = itens;
+                    indiceMinhas = n;
+                    carregarMinha(0, true);
+                });
+                return botao;
+            }));
+            if (itens.length === 0) {
+                document.getElementById('minhas-titulo').textContent = 'Nenhuma música por enquanto';
+            } else if (!minhasAudio.getAttribute('src')) {
+                minhasMusicas = itens;
+                indiceMinhas = 0;
+                carregarMinha(0, false);
+            }
+            if (document.getElementById('janela-player').style.display !== 'none') window.fecharJanela('janela-player');
+            window.abrirJanela('janela-minhas', idIcone);
+        };
+
         window.tocarMusica = function (item, itensDaPasta) {
             minhasMusicas = itensDaPasta.filter(i => EXT_AUDIO.test(i.arquivo));
             indiceMinhas = minhasMusicas.indexOf(item);
@@ -1302,8 +1342,14 @@
         if (btnNext) btnNext.addEventListener('click', () => trocarMusica(1));
         if (btnPrev) btnPrev.addEventListener('click', () => trocarMusica(-1));
 
-        window.conteudoPronto.then(c => {
-            playlistMusicas = c.musicas || [];
+        // O Media Player ignora as músicas que estão nas pastas (autorais).
+        Promise.all([window.conteudoPronto, areaPronta]).then(([c, area]) => {
+            const arquivoDe = m => String(m.arquivo || '').split('/').pop().normalize('NFC').toLowerCase();
+            const nomeDe = m => String(m.nome || '').replace(EXT_AUDIO, '').trim().normalize('NFC').toLowerCase();
+            const minhas = (area.pastas || []).flatMap(p => p.itens || []).filter(i => EXT_AUDIO.test(i.arquivo));
+            const arquivos = new Set(minhas.map(arquivoDe));
+            const nomes = new Set(minhas.map(nomeDe).filter(Boolean));
+            playlistMusicas = (c.musicas || []).filter(m => !arquivos.has(arquivoDe(m)) && !nomes.has(nomeDe(m)));
             if (playlistMusicas.length === 0 && songTitle) songTitle.textContent = 'Nenhuma música por enquanto';
             carregarMusica(0);
         });
