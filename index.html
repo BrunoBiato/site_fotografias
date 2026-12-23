@@ -927,13 +927,21 @@
             lista.replaceChildren(p);
         }
 
-        function criarCartao(item, comLink) {
+        const EXT_AUDIO = /\.(mp3|ogg|m4a|wav)$/i;
+
+        function criarCartao(item, comLink, itens) {
             const cartao = document.createElement(comLink ? 'a' : 'div');
             cartao.className = 'photo-wrapper';
             const caminho = encodeURI(item.arquivo);
             if (comLink) {
                 cartao.href = caminho;
-                if (EXT_ABRIR.test(item.arquivo)) {
+                if (EXT_AUDIO.test(item.arquivo)) {
+                    cartao.addEventListener('click', (e) => {
+                        if (!window.tocarMusica) return;
+                        e.preventDefault(); // toca no site em vez de abrir o MP3
+                        window.tocarMusica(item, itens);
+                    });
+                } else if (EXT_ABRIR.test(item.arquivo)) {
                     cartao.target = '_blank';
                     cartao.rel = 'noopener noreferrer';
                 } else {
@@ -962,7 +970,7 @@
         function mostrarPasta(idLista, itens, comLink, textoVazio) {
             const lista = document.getElementById(idLista);
             if (!itens || itens.length === 0) { avisoPasta(lista, textoVazio); return; }
-            lista.replaceChildren(...itens.map(item => criarCartao(item, comLink)));
+            lista.replaceChildren(...itens.map(item => criarCartao(item, comLink, itens)));
         }
 
         // Aceita links no formato [texto](https://endereco).
@@ -1229,25 +1237,25 @@
         if (btnPlay && audio) btnPlay.addEventListener('click', () => { audio.play().catch(() => {}); });
         if (btnPause && audio) btnPause.addEventListener('click', () => { audio.pause(); });
 
-        if (btnNext) {
-            btnNext.addEventListener('click', () => {
-                if (playlistMusicas.length === 0) return;
-                indiceMusicaAtual = (indiceMusicaAtual + 1) % playlistMusicas.length;
-                carregarMusica(indiceMusicaAtual);
-                if (!audio.paused) audio.play();
-                if (window.animarClippyAcao) window.animarClippyAcao('musica');
-            });
+        window.tocarMusica = function (item, itensDaPasta) {
+            playlistMusicas = itensDaPasta.filter(i => EXT_AUDIO.test(i.arquivo));
+            indiceMusicaAtual = playlistMusicas.indexOf(item);
+            window.abrirJanela('janela-player', 'icon-player');
+            carregarMusica(indiceMusicaAtual);
+            audio.play().catch(() => {});
+        };
+
+        function trocarMusica(passo) {
+            if (playlistMusicas.length === 0) return;
+            const estavaTocando = !audio.paused;
+            indiceMusicaAtual = (indiceMusicaAtual + passo + playlistMusicas.length) % playlistMusicas.length;
+            carregarMusica(indiceMusicaAtual);
+            if (estavaTocando) audio.play().catch(() => {});
+            if (window.animarClippyAcao) window.animarClippyAcao('musica');
         }
 
-        if (btnPrev) {
-            btnPrev.addEventListener('click', () => {
-                if (playlistMusicas.length === 0) return;
-                indiceMusicaAtual = (indiceMusicaAtual - 1 + playlistMusicas.length) % playlistMusicas.length;
-                carregarMusica(indiceMusicaAtual);
-                if (!audio.paused) audio.play();
-                if (window.animarClippyAcao) window.animarClippyAcao('musica');
-            });
-        }
+        if (btnNext) btnNext.addEventListener('click', () => trocarMusica(1));
+        if (btnPrev) btnPrev.addEventListener('click', () => trocarMusica(-1));
 
         window.conteudoPronto.then(c => {
             playlistMusicas = c.musicas || [];
